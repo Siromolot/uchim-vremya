@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101423">
+  <title>Учим время</title>
+  <meta name="description" content="Тренажёр для чтения времени по часовой и минутной стрелкам.">
+  <style>
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #f2f4ff;
+  background: #101423;
+  --muted: #aeb8d3;
+  --mint: #8debd4;
+  --peach: #ffaf91;
+  --panel: #1a2137;
+  --edge: #343e5b;
+  --radius: 1.5rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-width: 17.5rem;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 24% 0%, #242c49 0, transparent 54%),
+    radial-gradient(ellipse at 100% 82%, #171e36 0, transparent 55%),
+    #101423;
+}
+
+button { color: inherit; font: inherit; cursor: pointer; }
+
+button:focus-visible, input:focus-visible + span {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+.app {
+  width: min(65rem, 100% - 3rem);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 6.5vh, 4.5rem) 3rem;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-bottom: 1.85rem;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.07;
+  letter-spacing: -.045em;
+}
+
+.app-header p {
+  margin: .52rem 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.app-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: clamp(2.9rem, 8vw, 4.1rem);
+  aspect-ratio: 1;
+  border: 1px solid #4f7b80;
+  border-radius: 1.2rem;
+  background: linear-gradient(145deg, #34545f, #25374f);
+}
+
+.app-icon i {
+  position: relative;
+  width: 53%;
+  aspect-ratio: 1;
+  border: 2px solid var(--mint);
+  border-radius: 50%;
+}
+
+.app-icon i::before, .app-icon i::after {
+  position: absolute;
+  content: "";
+  left: calc(50% - 1px);
+  bottom: calc(50% - 1px);
+  width: 2px;
+  border-radius: 2px;
+  transform-origin: 50% calc(100% - 1px);
+}
+
+.app-icon i::before { height: 29%; background: var(--mint); transform: rotate(-49deg); }
+.app-icon i::after { height: 38%; background: var(--peach); transform: rotate(57deg); }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.68fr) minmax(19.5rem, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.panel {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 14px 42px #080b142e;
+}
+
+.clock-panel {
+  display: grid;
+  gap: clamp(1.25rem, 4vw, 1.85rem);
+  justify-items: center;
+  padding: clamp(1.1rem, 4vw, 2.15rem);
+  background: linear-gradient(150deg, #222b45, var(--panel) 55%);
+}
+
+.dial {
+  --dial-edge: #465476;
+  position: relative;
+  width: min(100%, 28.5rem);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  isolation: isolate;
+  border-radius: 50%;
+  background: radial-gradient(circle at 43% 36%, #293651, #1a233a 69%);
+  box-shadow: inset 0 0 0 1px var(--dial-edge), inset 0 0 0 .45rem #192137,
+    inset 0 0 0 calc(.45rem + 1px) #333f5c, 0 14px 30px #090d1d51;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ticks, .labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tick {
+  position: absolute;
+  width: 1.5px;
+  height: 1.28%;
+  border-radius: 1rem;
+  background: #7d8daf;
+  transform: translate(-50%, -50%) rotate(var(--angle));
+}
+
+.tick.major { width: 2.5px; height: 2.4%; background: #b4c2de; }
+
+.labels span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-labels { font-size: clamp(1rem, 6.25cqi, 1.75rem); font-weight: 750; }
+.full-labels {
+  z-index: 4;
+  color: var(--mint);
+  font-size: clamp(.7rem, 3.65cqi, 1.05rem);
+  font-weight: 650;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #25314b;
+}
+.minute-labels { font-size: clamp(.7rem, 3.1cqi, .9rem); color: #ffc5af; font-weight: 650; }
+
+.hand {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 10%;
+  padding: 0;
+  border: 0;
+  border-radius: 99px 99px 0 0;
+  background: transparent;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) rotate(var(--angle, 0deg));
+}
+
+.hand::before {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: var(--shaft);
+  content: "";
+  background: var(--hand-color);
+  border-radius: 99px 99px 0 0;
+  box-shadow: 0 3px 10px #11192a77;
+  transform: translateX(-50%);
+}
+
+.hand-hour {
+  --shaft: 33%;
+  --hand-color: var(--mint);
+  height: 24.9%;
+  z-index: 2;
+}
+
+.hand-minute {
+  --shaft: 20%;
+  --hand-color: var(--peach);
+  height: 34%;
+  z-index: 1;
+}
+
+.hand:hover::before, .hand:focus-visible::before { filter: brightness(1.14); }
+.hand:active { cursor: grabbing; }
+.hand:focus-visible { outline-color: var(--hand-color); outline-offset: 0; }
+
+.pivot {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  width: 5.6%;
+  aspect-ratio: 1;
+  border: clamp(2px, .77cqi, 4px) solid #dfe6fa;
+  border-radius: 50%;
+  background: #212a43;
+  box-shadow: 0 2px 9px #11192a99;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.answer-row {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+  gap: .75rem;
+  width: min(100%, 28.5rem);
+}
+
+.answer-row .secondary { grid-column: 1 / -1; }
+
+.answer-row output {
+  display: grid;
+  place-items: center;
+  min-height: 3.6rem;
+  padding: .25rem;
+  border: 1px solid #3c4764;
+  border-radius: .85rem;
+  background: #141b2e;
+  font-size: clamp(1.4rem, 5.5vw, 2rem);
+  font-weight: 720;
+  line-height: 1.15;
+  letter-spacing: .045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer-placeholder { color: #8491b4; }
+
+.primary, .secondary {
+  border-radius: .85rem;
+  font-weight: 690;
+}
+
+.primary {
+  min-height: 3.6rem;
+  padding: .55rem .7rem;
+  border: 1px solid transparent;
+  background: var(--mint);
+  color: #122b2c;
+  line-height: 1.25;
+}
+
+.primary:hover { background: #a8f4e2; }
+.primary:active { background: #75d8bf; }
+
+.sidebar { display: grid; gap: 1.25rem; }
+.settings, .legend { padding: 1.35rem; }
+.sidebar h2 { margin: 0; font-size: 1.2rem; line-height: 1.35; letter-spacing: -.018em; }
+
+.toggles { display: grid; gap: .48rem; margin-block: 1.05rem; }
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  width: 100%;
+  min-height: 3.55rem;
+  padding: .52rem .72rem .54rem .85rem;
+  border: 1px solid #36415f;
+  border-radius: .8rem;
+  background: #212a43;
+  font-weight: 640;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.toggle:hover { background: #2a3552; }
+.toggle[aria-pressed="true"] { border-color: #4d7a80; background: #26394a; }
+.toggle[aria-pressed="true"]:hover { background: #2d4355; }
+.toggle small { display: block; margin-top: .13rem; color: var(--muted); font-size: .875rem; font-weight: 500; }
+
+.switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 2.35rem;
+  height: 1.4rem;
+  border: 1px solid #63708f;
+  border-radius: 10rem;
+  background: #171f34;
+}
+
+.switch::after {
+  position: absolute;
+  top: 50%;
+  left: .2rem;
+  width: .86rem;
+  aspect-ratio: 1;
+  content: "";
+  border-radius: 50%;
+  background: #a9b5d1;
+  transform: translateY(-50%);
+}
+
+.toggle[aria-pressed="true"] .switch { border-color: var(--mint); background: var(--mint); }
+.toggle[aria-pressed="true"] .switch::after { left: auto; right: .2rem; background: #183339; }
+
+.period { min-width: 0; margin: 0 0 1.05rem; padding: 0; border: 0; }
+.period legend { margin-bottom: .45rem; padding: 0; color: var(--muted); font-size: .875rem; }
+.period-options { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+.period-options label { position: relative; }
+
+.period-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.period-options span {
+  display: grid;
+  min-height: 2.75rem;
+  place-items: center;
+  padding: .4rem;
+  border: 1px solid #475370;
+  border-radius: .65rem;
+  font-size: .875rem;
+  font-weight: 620;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.period-options input:checked + span { border-color: #679c97; background: #294551; color: var(--mint); }
+.period-options span:hover { border-color: var(--mint); }
+
+.secondary {
+  width: 100%;
+  min-height: 2.85rem;
+  padding: .6rem .7rem;
+  border: 1px solid #4d5978;
+  background: transparent;
+  color: #e0e7fa;
+  font-size: .91rem;
+  line-height: 1.25;
+}
+
+.secondary:hover { background: #2a3552; }
+
+.legend ul { display: grid; gap: .83rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.legend li { display: grid; grid-template-columns: 2rem auto 1fr; align-items: center; gap: .65rem; }
+.legend strong { font-size: .94rem; font-weight: 630; }
+.legend-mark { justify-self: start; height: .35rem; border-radius: 10rem; }
+.hour-mark { width: 1.35rem; background: var(--mint); }
+.minute-mark { width: 1.9rem; background: var(--peach); }
+.legend-note { justify-self: end; color: var(--muted); font-size: .875rem; }
+
+@media (max-width: 47rem) {
+  .app { width: min(34rem, 100% - 1.5rem); padding-top: 1.4rem; }
+  .app-header { gap: .85rem; margin-bottom: 1.15rem; }
+  .layout, .sidebar { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+  .clock-panel, .settings, .legend { padding: clamp(.85rem, 3vw, 1.25rem); }
+}
+
+@media (max-width: 23rem) {
+  .app-header { align-items: flex-start; }
+  .app-header p { font-size: .94rem; }
+  .answer-row { gap: .5rem; }
+  .primary { font-size: .94rem; }
+}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="app-icon" aria-hidden="true"><i></i></div>
+      <div>
+        <h1>Учим время</h1>
+        <p>Перетаскивай стрелки и проверяй, какое время получилось.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="panel clock-panel" aria-label="Интерактивные часы">
+        <div class="dial">
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+          <div class="labels hour-labels" id="hours" aria-hidden="true"></div>
+          <div class="labels full-labels" id="full-hours" aria-hidden="true" hidden></div>
+          <div class="labels minute-labels" id="minutes" aria-hidden="true" hidden></div>
+          <button class="hand hand-minute" id="minute-hand" type="button" role="slider"
+            aria-label="Минутная стрелка" aria-valuemin="0" aria-valuemax="59" aria-valuenow="10"></button>
+          <button class="hand hand-hour" id="hour-hand" type="button" role="slider"
+            aria-label="Часовая стрелка" aria-valuemin="1" aria-valuemax="12" aria-valuenow="10"></button>
+          <div class="pivot" aria-hidden="true"></div>
+        </div>
+
+        <div class="answer-row">
+          <button class="secondary" id="random-time" type="button">Случайное время</button>
+          <output id="answer" aria-live="polite" aria-atomic="true">
+            <span class="answer-placeholder" aria-hidden="true">––:––</span>
+          </output>
+          <button class="primary" id="reveal" type="button" aria-controls="answer" aria-expanded="false">Показать время</button>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Подсказки и условные обозначения">
+        <section class="panel settings" aria-labelledby="settings-title">
+          <h2 id="settings-title">Подсказки на циферблате</h2>
+          <div class="toggles">
+            <button class="toggle" id="toggle-hours" type="button" aria-pressed="true" aria-controls="hours">
+              <span>Показать часы <small>1–12</small></span>
+              <span class="switch" aria-hidden="true"></span>
+            </button>
+            <button class="toggle" id="toggle-minutes" type="button" aria-pressed="false" aria-controls="minutes">
+              <span>Показать минуты <small>00–55, шаг 5</small></span>
+              <span class="switch" aria-hidden="true"></span>
+            </button>
+            <button class="toggle" id="toggle-full" type="button" aria-pressed="false" aria-controls="full-hours period">
+              <span>Показать все часы <small>1–12 и 13–00</small></span>
+              <span class="switch" aria-hidden="true"></span>
+            </button>
+          </div>
+          <fieldset id="period" class="period" hidden>
+            <legend>Половина суток</legend>
+            <div class="period-options">
+              <label><input type="radio" name="period" value="am" checked><span>До полудня</span></label>
+              <label><input type="radio" name="period" value="pm"><span>После полудня</span></label>
+            </div>
+          </fieldset>
+          <button class="secondary" id="hide-labels" type="button" aria-controls="hours minutes full-hours">
+            Скрыть обозначения времени
+          </button>
+        </section>
+
+        <section class="panel legend" aria-labelledby="legend-title">
+          <h2 id="legend-title">Стрелки</h2>
+          <ul>
+            <li><span class="legend-mark hour-mark" aria-hidden="true"></span><strong>Часовая</strong><span class="legend-note">короткая</span></li>
+            <li><span class="legend-mark minute-mark" aria-hidden="true"></span><strong>Минутная</strong><span class="legend-note">длинная</span></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script>
+const MINUTES_PER_HOUR = 60;
+const HALF_DAY = 12 * MINUTES_PER_HOUR;
+const FULL_DAY = 2 * HALF_DAY;
+const FULL_TURN = 360;
+
+const wrap = (number, limit) => ((number % limit) + limit) % limit;
+const pad = (number) => String(number).padStart(2, "0");
+
+const dial = document.querySelector(".dial");
+const hourHand = document.getElementById("hour-hand");
+const minuteHand = document.getElementById("minute-hand");
+const answer = document.getElementById("answer");
+const revealButton = document.getElementById("reveal");
+const period = document.getElementById("period");
+const morning = period.querySelector('[value="am"]');
+const afternoon = period.querySelector('[value="pm"]');
+
+const layers = {
+  hours: { button: document.getElementById("toggle-hours"), labels: document.getElementById("hours") },
+  minutes: { button: document.getElementById("toggle-minutes"), labels: document.getElementById("minutes") },
+  full: { button: document.getElementById("toggle-full"), labels: document.getElementById("full-hours") },
+};
+
+const visible = { hours: true, minutes: false, full: false };
+let time = 10 * MINUTES_PER_HOUR + 10;
+let revealed = false;
+let drag;
+
+function placeOnDial(element, angle, radius) {
+  const radians = angle * Math.PI / 180;
+  element.style.left = (50 + radius * Math.sin(radians)) + "%";
+  element.style.top = (50 - radius * Math.cos(radians)) + "%";
+}
+
+const ticks = document.getElementById("ticks");
+for (let minute = 0; minute < MINUTES_PER_HOUR; minute += 1) {
+  const tick = document.createElement("i");
+  const angle = minute * 6;
+  tick.className = minute % 5 === 0 ? "tick major" : "tick";
+  tick.style.setProperty("--angle", angle + "deg");
+  placeOnDial(tick, angle, 41.9);
+  ticks.append(tick);
+}
+
+const hourPositions = Array.from({ length: 12 }, (_, index) => index);
+const ringLabels = [
+  { element: layers.hours.labels, radius: 35.55, text: (index) => index || 12 },
+  { element: layers.minutes.labels, radius: 45.65, text: (index) => pad(index * 5) },
+  { element: layers.full.labels, radius: 27.25, text: (index) => index ? index + 12 : "00" },
+];
+
+for (const { element, radius, text } of ringLabels) {
+  for (const index of hourPositions) {
+    const label = document.createElement("span");
+    label.textContent = text(index);
+    placeOnDial(label, index * 30, radius);
+    element.append(label);
+  }
+}
+
+function renderTime() {
+  const hour = Math.floor(time / MINUTES_PER_HOUR);
+  const minute = time % MINUTES_PER_HOUR;
+  const hourOnDial = hour % 12 || 12;
+  const displayedHour = visible.full ? hour : hourOnDial;
+
+  hourHand.style.setProperty("--angle", (time % HALF_DAY) / 2 + "deg");
+  minuteHand.style.setProperty("--angle", minute * 6 + "deg");
+  hourHand.setAttribute("aria-valuemin", visible.full ? "0" : "1");
+  hourHand.setAttribute("aria-valuemax", visible.full ? "23" : "12");
+  hourHand.setAttribute("aria-valuenow", displayedHour);
+  minuteHand.setAttribute("aria-valuenow", minute);
+
+  const selectedPeriod = time >= HALF_DAY ? afternoon : morning;
+  selectedPeriod.checked = true;
+
+  if (revealed) {
+    const digital = pad(displayedHour) + ":" + pad(minute);
+    if (answer.textContent !== digital) answer.textContent = digital;
+  }
+}
+
+function renderLabels() {
+  for (const [key, { button, labels }] of Object.entries(layers)) {
+    button.setAttribute("aria-pressed", visible[key]);
+    labels.hidden = !visible[key];
+  }
+
+  period.hidden = !visible.full;
+  renderTime();
+}
+
+layers.hours.button.addEventListener("click", () => {
+  visible.hours = !visible.hours;
+  if (!visible.hours) visible.full = false;
+  renderLabels();
+});
+
+layers.minutes.button.addEventListener("click", () => {
+  visible.minutes = !visible.minutes;
+  renderLabels();
+});
+
+layers.full.button.addEventListener("click", () => {
+  visible.full = !visible.full;
+  if (visible.full) visible.hours = true;
+  renderLabels();
+});
+
+document.getElementById("hide-labels").addEventListener("click", () => {
+  Object.assign(visible, { hours: false, minutes: false, full: false });
+  renderLabels();
+});
+
+period.addEventListener("change", (event) => {
+  time = time % HALF_DAY + (event.target === afternoon ? HALF_DAY : 0);
+  renderTime();
+});
+
+function setAnswerRevealed(nextRevealed) {
+  if (revealed === nextRevealed) return;
+  revealed = nextRevealed;
+  revealButton.textContent = revealed ? "Скрыть время" : "Показать время";
+  revealButton.setAttribute("aria-expanded", revealed);
+
+  if (revealed) {
+    renderTime();
+  } else {
+    const placeholder = document.createElement("span");
+    placeholder.className = "answer-placeholder";
+    placeholder.setAttribute("aria-hidden", "true");
+    placeholder.textContent = "––:––";
+    answer.replaceChildren(placeholder);
+  }
+}
+
+revealButton.addEventListener("click", () => {
+  setAnswerRevealed(!revealed);
+});
+
+document.getElementById("random-time").addEventListener("click", () => {
+  const halfDayStart = time >= HALF_DAY ? HALF_DAY : 0;
+  const offset = 1 + Math.floor(Math.random() * (HALF_DAY - 1));
+
+  drag = undefined;
+  time = halfDayStart + (time + offset) % HALF_DAY;
+  setAnswerRevealed(false);
+  renderTime();
+});
+
+function pointerAngle(event) {
+  const bounds = dial.getBoundingClientRect();
+  const x = event.clientX - bounds.left - bounds.width / 2;
+  const y = event.clientY - bounds.top - bounds.height / 2;
+  if (Math.hypot(x, y) < bounds.width * .035) return null;
+  return Math.atan2(x, -y) * 180 / Math.PI;
+}
+
+function makeDraggable(hand, minutesPerStep, degreesPerStep) {
+  hand.addEventListener("pointerdown", (event) => {
+    if (drag || event.button !== 0) return;
+    const angle = pointerAngle(event);
+    if (angle === null) return;
+
+    event.preventDefault();
+    hand.focus({ preventScroll: true });
+    hand.setPointerCapture(event.pointerId);
+    drag = { hand, pointerId: event.pointerId, previousAngle: angle, degrees: 0, startTime: time };
+  });
+
+  hand.addEventListener("pointermove", (event) => {
+    if (drag?.hand !== hand || drag.pointerId !== event.pointerId) return;
+    const angle = pointerAngle(event);
+    if (angle === null) return;
+
+    const delta = wrap(angle - drag.previousAngle + 180, FULL_TURN) - 180;
+    drag.degrees += delta;
+    drag.previousAngle = angle;
+    const steps = Math.round(drag.degrees / degreesPerStep);
+    const nextTime = wrap(drag.startTime + steps * minutesPerStep, FULL_DAY);
+    if (time !== nextTime) {
+      time = nextTime;
+      renderTime();
+    }
+  });
+
+  function endDrag(event) {
+    if (drag?.hand === hand && drag.pointerId === event.pointerId) drag = undefined;
+  }
+
+  hand.addEventListener("pointerup", endDrag);
+  hand.addEventListener("pointercancel", endDrag);
+  hand.addEventListener("lostpointercapture", endDrag);
+
+  hand.addEventListener("keydown", (event) => {
+    if (drag) return;
+    const directions = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
+    const direction = directions[event.key];
+    if (direction === undefined) return;
+    event.preventDefault();
+    time = wrap(time + direction * minutesPerStep, FULL_DAY);
+    renderTime();
+  });
+}
+
+makeDraggable(hourHand, MINUTES_PER_HOUR, 30);
+makeDraggable(minuteHand, 1, 6);
+renderLabels();
+  </script>
+</body>
+</html>
