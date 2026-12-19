@@ -328,7 +328,7 @@ button:focus-visible, input:focus-visible + span {
 .toggle[aria-pressed="true"] .switch { border-color: var(--mint); background: var(--mint); }
 .toggle[aria-pressed="true"] .switch::after { left: auto; right: .2rem; background: #183339; }
 
-.period { min-width: 0; margin: 0 0 1.05rem; padding: 0; border: 0; }
+.period { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
 .period legend { margin-bottom: .45rem; padding: 0; color: var(--muted); font-size: .875rem; }
 .period-options { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
 .period-options label { position: relative; }
@@ -414,11 +414,18 @@ button:focus-visible, input:focus-visible + span {
           <button class="hand hand-minute" id="minute-hand" type="button" role="slider"
             aria-label="Минутная стрелка" aria-valuemin="0" aria-valuemax="59" aria-valuenow="10"></button>
           <button class="hand hand-hour" id="hour-hand" type="button" role="slider"
-            aria-label="Часовая стрелка" aria-valuemin="1" aria-valuemax="12" aria-valuenow="10"></button>
+            aria-label="Часовая стрелка" aria-valuemin="0" aria-valuemax="23" aria-valuenow="10"></button>
           <div class="pivot" aria-hidden="true"></div>
         </div>
 
         <div class="answer-row">
+          <fieldset id="period" class="period">
+            <legend>Половина суток</legend>
+            <div class="period-options">
+              <label><input type="radio" name="period" value="am" checked><span>До полудня</span></label>
+              <label><input type="radio" name="period" value="pm"><span>После полудня</span></label>
+            </div>
+          </fieldset>
           <button class="secondary" id="random-time" type="button">Случайное время</button>
           <output id="answer" aria-live="polite" aria-atomic="true">
             <span class="answer-placeholder" aria-hidden="true">––:––</span>
@@ -439,18 +446,11 @@ button:focus-visible, input:focus-visible + span {
               <span>Показать минуты <small>00–55, шаг 5</small></span>
               <span class="switch" aria-hidden="true"></span>
             </button>
-            <button class="toggle" id="toggle-full" type="button" aria-pressed="false" aria-controls="full-hours period">
+            <button class="toggle" id="toggle-full" type="button" aria-pressed="false" aria-controls="full-hours">
               <span>Показать все часы <small>1–12 и 13–00</small></span>
               <span class="switch" aria-hidden="true"></span>
             </button>
           </div>
-          <fieldset id="period" class="period" hidden>
-            <legend>Половина суток</legend>
-            <div class="period-options">
-              <label><input type="radio" name="period" value="am" checked><span>До полудня</span></label>
-              <label><input type="radio" name="period" value="pm"><span>После полудня</span></label>
-            </div>
-          </fieldset>
           <button class="secondary" id="hide-labels" type="button" aria-controls="hours minutes full-hours">
             Скрыть обозначения времени
           </button>
@@ -530,21 +530,17 @@ for (const { element, radius, text } of ringLabels) {
 function renderTime() {
   const hour = Math.floor(time / MINUTES_PER_HOUR);
   const minute = time % MINUTES_PER_HOUR;
-  const hourOnDial = hour % 12 || 12;
-  const displayedHour = visible.full ? hour : hourOnDial;
 
   hourHand.style.setProperty("--angle", (time % HALF_DAY) / 2 + "deg");
   minuteHand.style.setProperty("--angle", minute * 6 + "deg");
-  hourHand.setAttribute("aria-valuemin", visible.full ? "0" : "1");
-  hourHand.setAttribute("aria-valuemax", visible.full ? "23" : "12");
-  hourHand.setAttribute("aria-valuenow", displayedHour);
+  hourHand.setAttribute("aria-valuenow", hour);
   minuteHand.setAttribute("aria-valuenow", minute);
 
   const selectedPeriod = time >= HALF_DAY ? afternoon : morning;
   selectedPeriod.checked = true;
 
   if (revealed) {
-    const digital = pad(displayedHour) + ":" + pad(minute);
+    const digital = pad(hour) + ":" + pad(minute);
     if (answer.textContent !== digital) answer.textContent = digital;
   }
 }
@@ -554,9 +550,6 @@ function renderLabels() {
     button.setAttribute("aria-pressed", visible[key]);
     labels.hidden = !visible[key];
   }
-
-  period.hidden = !visible.full;
-  renderTime();
 }
 
 layers.hours.button.addEventListener("click", () => {
@@ -675,6 +668,7 @@ function makeDraggable(hand, minutesPerStep, degreesPerStep) {
 makeDraggable(hourHand, MINUTES_PER_HOUR, 30);
 makeDraggable(minuteHand, 1, 6);
 renderLabels();
+renderTime();
   </script>
 </body>
 </html>
