@@ -43,7 +43,7 @@ button:focus-visible, input:focus-visible + span {
 .app {
   width: min(65rem, 100% - 3rem);
   margin-inline: auto;
-  padding-block: clamp(2rem, 6.5vh, 4.5rem) 3rem;
+  padding-block: clamp(1.5rem, 5vh, 3.5rem) 3rem;
 }
 
 .app-header {
@@ -241,11 +241,11 @@ button:focus-visible, input:focus-visible + span {
 }
 
 .answer-row .secondary { grid-column: 1 / -1; }
+.answer-row output, .answer-row .primary { min-height: 3rem; }
 
 .answer-row output {
   display: grid;
   place-items: center;
-  min-height: 3.6rem;
   padding: .25rem;
   border: 1px solid #3c4764;
   border-radius: .85rem;
@@ -265,7 +265,6 @@ button:focus-visible, input:focus-visible + span {
 }
 
 .primary {
-  min-height: 3.6rem;
   padding: .55rem .7rem;
   border: 1px solid transparent;
   background: var(--mint);
@@ -380,10 +379,12 @@ button:focus-visible, input:focus-visible + span {
 .legend-note { justify-self: end; color: var(--muted); font-size: .875rem; }
 
 @media (max-width: 47rem) {
-  .app { width: min(34rem, 100% - 1.5rem); padding-top: 1.4rem; }
-  .app-header { gap: .85rem; margin-bottom: 1.15rem; }
+  .app { width: min(34rem, 100% - 1.5rem); padding-top: .55rem; }
+  .app-header { gap: .85rem; margin-bottom: .8rem; }
   .layout, .sidebar { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
   .clock-panel, .settings, .legend { padding: clamp(.85rem, 3vw, 1.25rem); }
+  /* Leave room for the hints heading on short screens. */
+  .dial { max-width: max(15rem, calc(100svh - 26.5rem)); }
 }
 
 @media (max-width: 23rem) {
@@ -409,8 +410,8 @@ button:focus-visible, input:focus-visible + span {
         <div class="dial">
           <div class="ticks" id="ticks" aria-hidden="true"></div>
           <div class="labels hour-labels" id="hours" aria-hidden="true"></div>
-          <div class="labels full-labels" id="full-hours" aria-hidden="true" hidden></div>
-          <div class="labels minute-labels" id="minutes" aria-hidden="true" hidden></div>
+          <div class="labels full-labels" id="full-hours" aria-hidden="true"></div>
+          <div class="labels minute-labels" id="minutes" aria-hidden="true"></div>
           <button class="hand hand-minute" id="minute-hand" type="button" role="slider"
             aria-label="Минутная стрелка" aria-valuemin="0" aria-valuemax="59" aria-valuenow="10"></button>
           <button class="hand hand-hour" id="hour-hand" type="button" role="slider"
@@ -442,11 +443,11 @@ button:focus-visible, input:focus-visible + span {
               <span>Показать часы <small>1–12</small></span>
               <span class="switch" aria-hidden="true"></span>
             </button>
-            <button class="toggle" id="toggle-minutes" type="button" aria-pressed="false" aria-controls="minutes">
+            <button class="toggle" id="toggle-minutes" type="button" aria-pressed="true" aria-controls="minutes">
               <span>Показать минуты <small>00–55, шаг 5</small></span>
               <span class="switch" aria-hidden="true"></span>
             </button>
-            <button class="toggle" id="toggle-full" type="button" aria-pressed="false" aria-controls="full-hours">
+            <button class="toggle" id="toggle-full" type="button" aria-pressed="true" aria-controls="full-hours">
               <span>Показать все часы <small>1–12 и 13–00</small></span>
               <span class="switch" aria-hidden="true"></span>
             </button>
@@ -490,7 +491,7 @@ const layers = {
   full: { button: document.getElementById("toggle-full"), labels: document.getElementById("full-hours") },
 };
 
-const visible = { hours: true, minutes: false, full: false };
+const visible = { hours: true, minutes: true, full: true };
 let time = 10 * MINUTES_PER_HOUR + 10;
 let revealed = false;
 let drag;
